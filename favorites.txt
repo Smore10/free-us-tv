@@ -1,7 +1,7 @@
-# Favorites: these channels appear first in TiviMate, in a "★ Favorites" group.
+# Favorites: these channels appear first in your player, in a "★ Favorites" group.
 #
 # How to edit:
-#   - One channel name per line, spelled as it appears in TiviMate (capital letters don't matter).
+#   - One channel name per line, spelled as it appears in your player (capital letters don't matter).
 #   - A section line like "[20] Drama" makes the channels below it start at number 20,
 #     so each category starts on a round number. Each section has room for 10 channels.
 #   - Lines starting with # are ignored. Changes show up after the next update (every 2 hours).
