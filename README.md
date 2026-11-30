@@ -31,6 +31,7 @@ https://raw.githubusercontent.com/Smore10/free-us-tv/main/epg.xml.gz
 ## How it works
 
 - `build.py` downloads the channel lists and guides, filters them, sorts Plex channels into categories by name, and writes `playlist.m3u`, `epg.xml.gz` and `channel_numbers.json`.
+- To keep the guide complete, channels with gaps in their listings are filled from the previous day's guide or, for Plex, straight from Plex's own guide.
 - `.github/workflows/update.yml` runs `build.py` daily and commits the new files. To update right away, open the **Actions** tab, choose **Update playlist and guide**, and click **Run workflow**.
 
 To build it yourself, run `python3 build.py`. It needs Python 3 and nothing else.

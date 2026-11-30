@@ -7,6 +7,8 @@ Writes:  playlist.m3u, epg.xml.gz
 Updates: channel_numbers.json  (remembers every channel's number so it never changes)
 """
 import collections
+import concurrent.futures
+import datetime as dt
 import gzip
 import io
 import json
@@ -22,7 +24,7 @@ EPG = "https://github.com/matthuisman/i.mjh.nz/raw/master/{}.xml.gz"
 SOURCES = [  # (name, playlist file, guide file)
     ("pluto", "plutotv_us", "PlutoTV/us"),
     ("samsung", "samsungtvplus_us", "SamsungTVPlus/us"),
-    ("plex", "plex_us", "Plex/us"),
+    ("plex", "plex_us", "Plex/all"),  # "all" has guides for more Plex channels
     ("roku", "roku_all", "Roku/all"),
 ]
 
@@ -173,6 +175,14 @@ def norm(n):
     return re.sub(r"[^a-z0-9]", "", n)
 
 
+def when(s):
+    """Turn a guide time like '20261130234509 +0000' into a date and time."""
+    s = s.strip()
+    if " " not in s:
+        s += " +0000"
+    return dt.datetime.strptime(s, "%Y%m%d%H%M%S %z")
+
+
 def is_spanish(n, group):
     return group in SPANISH_GROUPS or bool(SPANISH.search(n) or SPANISH_LETTERS.search(n))
 
@@ -182,6 +192,44 @@ def guess_group(n):
         if re.search(r"\b(?:" + pattern + ")", n, re.I):  # match at the start of a word
             return group
     return "Entertainment"
+
+
+PLEX_GRID = "https://epg.provider.plex.tv/grid?channelGridKey={}&date={}"
+
+
+def plex_listings(cid, token, days):
+    """Ask Plex's own guide for a channel's shows on the given days. Returns <programme> entries."""
+    m = re.fullmatch(r"[0-9a-f]{24}-([0-9a-f]{24})", cid)
+    if not m or not token:
+        return []
+    out = []
+    for day in days:
+        req = urllib.request.Request(PLEX_GRID.format(m.group(1), day), headers={
+            "Accept": "application/json", "X-Plex-Token": token, "User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                items = json.load(r).get("MediaContainer", {}).get("Metadata", [])
+        except (OSError, ValueError):
+            continue
+        for item in items:
+            for media in item.get("Media", []):
+                if not media.get("beginsAt") or not media.get("endsAt"):
+                    continue
+                fmt = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+                p = ET.Element("programme", {"channel": cid, "start": fmt(media["beginsAt"]),
+                                             "stop": fmt(media["endsAt"])})
+                show = item.get("grandparentTitle")
+                ET.SubElement(p, "title").text = show or item.get("title", "")
+                if show and item.get("title"):
+                    ET.SubElement(p, "sub-title").text = item["title"]
+                if item.get("summary"):
+                    ET.SubElement(p, "desc").text = item["summary"]
+                for genre in item.get("Genre", []):
+                    ET.SubElement(p, "category").text = genre.get("tag", "")
+                if item.get("thumb"):
+                    ET.SubElement(p, "icon", {"src": item["thumb"]})
+                out.append(p)
+    return out
 
 
 def load_numbers():
@@ -245,6 +293,32 @@ def main():
 
     keep.sort(key=lambda x: (attr(x[0], "group-title").lower(), name(x[0]).lower()))
 
+    # Load every guide
+    progs = collections.defaultdict(list)  # channel id -> its listings
+    chan_el = {}                           # channel id -> its <channel> entry
+    by_name = {}                           # channel name -> an id that has listings
+    for _, _, guide in SOURCES:
+        root = ET.parse(io.BytesIO(gzip.decompress(fetch(EPG.format(guide))))).getroot()
+        for p in root.iter("programme"):
+            progs[p.get("channel")].append(p)
+        for ch in root.iter("channel"):
+            cid = ch.get("id")
+            chan_el.setdefault(cid, ch)
+            if progs.get(cid):
+                by_name.setdefault(norm(ch.findtext("display-name") or ""), cid)
+
+    # Some channels use a different id in the playlist than in the guide.
+    # If a channel has no listings under its own id, look it up by name instead.
+    for i, (line, rest) in enumerate(keep):
+        cid = attr(line, "tvg-id")
+        alt = by_name.get(norm(name(line)))
+        if not progs.get(cid) and alt and alt != cid:
+            line = set_attr(line, "tvg-id", alt)
+            if 'channel-id="' in line:
+                line = set_attr(line, "channel-id", alt)
+            keep[i] = (line, rest)
+            stats["relinked to guide by name"] += 1
+
     numbers = load_numbers()
     keep = assign_numbers(keep, numbers)
     with open(NUMBERS_FILE, "w", encoding="utf-8") as f:
@@ -269,31 +343,71 @@ def main():
         for line, rest in favorites + keep:
             f.write(line + "\n" + "\n".join(rest) + "\n")
 
-    # Merge all guides, keeping only channels that are in the playlist
-    wanted = {attr(line, "tvg-id") for line, _ in keep}
+    # Yesterday's guide (from the last run). Some channels' new listings only start later
+    # today, so earlier hours are filled in from yesterday's copy.
+    old = collections.defaultdict(list)
+    if os.path.exists("epg.xml.gz"):
+        try:
+            for p in ET.parse(gzip.open("epg.xml.gz")).getroot().iter("programme"):
+                old[p.get("channel")].append(p)
+        except (OSError, ET.ParseError):
+            pass
+
+    now = dt.datetime.now(dt.timezone.utc)
+    cutoff = now - dt.timedelta(hours=6)  # drop shows that ended more than 6 hours ago
+    lists, firsts, channels = {}, {}, []
+    for line, _ in keep:
+        cid = attr(line, "tvg-id")
+        if cid in lists:
+            continue
+        ch = chan_el.get(cid)
+        if ch is None:  # no guide entry at all: add the name and logo so it still looks right
+            ch = ET.Element("channel", {"id": cid})
+            ET.SubElement(ch, "display-name").text = name(line)
+            if attr(line, "tvg-logo"):
+                ET.SubElement(ch, "icon", {"src": attr(line, "tvg-logo")})
+        channels.append(ch)
+        new = [p for p in progs.get(cid, []) if when(p.get("stop")) > cutoff]
+        first = min((when(p.get("start")) for p in new), default=None)
+        carried = [p for p in old.get(cid, []) if when(p.get("stop")) > cutoff
+                   and (first is None or when(p.get("stop")) <= first)]
+        if carried:
+            stats["channels filled from yesterday"] += 1
+        lists[cid], firsts[cid] = carried + new, first
+
+    # Plex channels that still have nothing on right now: ask Plex's own guide
+    def on_now(ps):
+        return any(when(p.get("start")) <= now < when(p.get("stop")) for p in ps)
+
+    token = next((m.group(1) for line, rest in keep for u in rest
+                  for m in [re.search(r"X-Plex-Token=([^&\s]+)", u)] if m), None)
+    days = [(now + dt.timedelta(days=d)).strftime("%Y-%m-%d") for d in (0, 1)]
+    gaps = [cid for cid, ps in lists.items() if re.fullmatch(r"[0-9a-f]{24}-[0-9a-f]{24}", cid)
+            and not on_now(ps)]
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        for cid, extra in zip(gaps, pool.map(lambda c: plex_listings(c, token, days), gaps)):
+            have = {p.get("start") for p in lists[cid]}
+            first = firsts[cid]
+            extra = [p for p in extra if when(p.get("stop")) > cutoff and p.get("start") not in have
+                     and (first is None or when(p.get("stop")) <= first)]
+            if extra:
+                stats["plex channels filled from Plex directly"] += 1
+                lists[cid] += extra
+
+    programmes = [p for ps in lists.values() for p in ps]
+    showing = sum(1 for ps in lists.values() if on_now(ps))
     root = ET.Element("tv", {"generator-info-name": "free-us-tv"})
-    channels, programmes, done = [], [], set()
-    for _, _, guide in SOURCES:
-        tree = ET.parse(io.BytesIO(gzip.decompress(fetch(EPG.format(guide)))))
-        for ch in tree.getroot().iter("channel"):
-            if ch.get("id") in wanted and ch.get("id") not in done:
-                channels.append(ch)
-                done.add(ch.get("id"))
-        for p in tree.getroot().iter("programme"):
-            if p.get("channel") in wanted:
-                programmes.append(p)
     root.extend(channels)
     root.extend(programmes)
     data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     with gzip.open("epg.xml.gz", "wb") as f:
         f.write(data)
 
-    print(f"{len(keep)} channels, {len(done)} with guide data, {len(programmes)} listings, "
-          f"{len(favorites)} favorites")
+    print(f"{len(keep)} channels, {showing} showing what's on right now, "
+          f"{len(programmes)} listings, {len(favorites)} favorites")
     print(dict(stats))
     if missing:
         print("Favorites not found (check the spelling in favorites.txt):", missing)
-
 
 if __name__ == "__main__":
     main()
