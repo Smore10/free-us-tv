@@ -11,7 +11,8 @@ It combines **Pluto TV**, **Samsung TV Plus**, **Plex** and **Roku Channel** (ab
 
 ## Keeping TiviMate up to date
 
-The links never change, so you never need to re-add them. To load the latest version, use the playlist's and EPG's **Update** option in TiviMate's settings. The guide only covers the next day or two, so refresh it every few days or the guide will go blank.
+- **Guide:** use the EPG's **Update** option in TiviMate's settings every few days. The guide only covers the next day or two, so it goes blank if it isn't refreshed.
+- **Playlist:** the free version of TiviMate has no playlist Update button. To pick up changes (new favorites, new channels), delete the playlist and add the same link again. Favorites and channel numbers live in this repo, so nothing is lost. TiviMate Premium can update the playlist automatically.
 
 ## Use it in TiviMate
 
