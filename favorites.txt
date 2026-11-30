@@ -4,16 +4,78 @@
 # One channel name per line, spelled as it appears in TiviMate (capital letters don't matter).
 # Lines starting with # are ignored. Changes show up after the next daily update.
 
+# News
 CBS News 24/7
 NBC News NOW
 ABC News Live
 LiveNOW from FOX
 FOX Weather
+
+# Local news (Boston / New York)
+CBS News Boston
+CBS News New York
+News 12 New York
+
+# Movies, music and entertainment
+Pluto TV Trending Now
+Vevo '90s
+MTV Pluto TV
+
+# Reality and competition
+Bar Rescue
+COPS
+Pawn Stars
+Pawn Stars Plus by History
+Hell's Kitchen
+Ink Master
+Survivor
+
+# Game shows and comedy
 The Price Is Right
 Family Feud Classic
+Whose Line Is It Anyway
+Ridiculousness
+Portlandia
+
+# Drama
+CSI
+Law & Order
+Star Trek: The Next Generation
+
+# True crime
+Dateline 24/7
+48 Hours
 Forensic Files
 Unsolved Mysteries
+The First 48 by A&E
+Cold Case Files by A&E
+Court TV
+Oxygen True Crime Archives
+
+# History and science
 MythBusters
-Top Gear
-Star Trek: The Next Generation
+Modern Marvels by HISTORY
+Ancient Aliens
+Smithsonian Channel Selects
+Curiosity NOW
+Pluto TV History
+
+# Animals and nature
+BBC Earth
+PBS Nature
+Love Nature
+The Jack Hanna Channel
+Dog Whisperer with Cesar Millan
+
+# Home, food and cars
+Emeril Lagasse Channel
 The Bob Ross Channel
+Top Gear
+
+# Kids
+90s Kids TV 2
+Nickelodeon Pluto TV
+Pokémon
+
+# Season's greetings
+Crackling Fireplace
