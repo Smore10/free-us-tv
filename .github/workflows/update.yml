@@ -2,17 +2,25 @@ name: Update playlist and guide
 
 on:
   schedule:
-    - cron: "17 9 * * *"   # every day, about 4am New York time
+    # Every 2 hours. The source guides only list a few hours ahead
+    # (Samsung about 6, Pluto about 15), so a once-a-day build runs out by the afternoon.
+    - cron: "17 */2 * * *"
   workflow_dispatch:        # adds a "Run workflow" button
 
 permissions:
   contents: write
+
+concurrency:                # never run two updates at the same time
+  group: update
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2    # enough to replace the last automatic update
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -22,5 +30,14 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add playlist.m3u epg.xml.gz channel_numbers.json
-          git diff --cached --quiet || git commit -m "Daily update"
-          git push
+          git diff --cached --quiet && exit 0
+          # If the latest commit is also an automatic update, replace it instead of adding
+          # another one, so the repo doesn't fill up with old copies of the 2-3 MB guide.
+          # Commits made by people are never changed.
+          if [ "$(git log -1 --format=%an)" = "github-actions" ]; then
+            git commit --amend -m "Automatic update"
+            git push --force-with-lease
+          else
+            git commit -m "Automatic update"
+            git push
+          fi

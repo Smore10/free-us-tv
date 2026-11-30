@@ -1,7 +1,7 @@
 """Build a combined English-only US playlist (Pluto TV, Samsung TV Plus, Plex, Roku)
 and one merged TV guide that covers every channel in it.
 
-Runs daily on GitHub Actions.
+Runs every 2 hours on GitHub Actions.
 Reads:   favorites.txt         (channel names to pin in a Favorites group at the top)
 Writes:  playlist.m3u, epg.xml.gz
 Updates: channel_numbers.json  (remembers every channel's number so it never changes)
