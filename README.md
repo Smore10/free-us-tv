@@ -2,7 +2,16 @@
 
 A free, English-only US TV playlist for TiviMate (or any IPTV player), with a matching TV guide.
 
-It combines **Pluto TV** and **Samsung TV Plus**, removes Spanish-language channels and duplicates, and merges both guides into one file. GitHub Actions rebuilds everything every day at about 4am New York time.
+It combines **Pluto TV**, **Samsung TV Plus**, **Plex** and **Roku Channel** (about 1,200 channels), removes Spanish-language channels and duplicates, sorts everything into one set of categories, and merges all the guides into one file. GitHub Actions rebuilds everything every day at about 4am New York time.
+
+## Favorites and channel numbers
+
+- **Favorites:** channels listed in [`favorites.txt`](favorites.txt) appear first, in a **★ Favorites** group, as channels 1, 2, 3 and so on. To change the list, open the file on GitHub, click the pencil icon, edit it, and click **Commit changes**. Names must match how they appear in TiviMate.
+- **Fixed channel numbers:** every channel keeps the same number from day to day. Each category has its own range of numbers (for example, News + Opinion starts at 6100), and new channels get the next free number in their category. The numbers are stored in `channel_numbers.json`; don't delete it, or every channel will be renumbered.
+
+## Keeping TiviMate up to date
+
+The links never change, so you never need to re-add them. To load the latest version, use the playlist's and EPG's **Update** option in TiviMate's settings. The guide only covers the next day or two, so refresh it every few days or the guide will go blank.
 
 ## Use it in TiviMate
 
@@ -20,7 +29,7 @@ https://raw.githubusercontent.com/Smore10/free-us-tv/main/epg.xml.gz
 
 ## How it works
 
-- `build.py` downloads the channel lists and guides, filters them, and writes `playlist.m3u` and `epg.xml.gz`.
+- `build.py` downloads the channel lists and guides, filters them, sorts Plex channels into categories by name, and writes `playlist.m3u`, `epg.xml.gz` and `channel_numbers.json`.
 - `.github/workflows/update.yml` runs `build.py` daily and commits the new files. To update right away, open the **Actions** tab, choose **Update playlist and guide**, and click **Run workflow**.
 
 To build it yourself, run `python3 build.py`. It needs Python 3 and nothing else.

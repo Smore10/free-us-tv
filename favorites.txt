@@ -1,0 +1,19 @@
+# Favorites: these channels appear first in TiviMate, in a "★ Favorites" group,
+# numbered 1, 2, 3... in the order listed here.
+#
+# One channel name per line, spelled as it appears in TiviMate (capital letters don't matter).
+# Lines starting with # are ignored. Changes show up after the next daily update.
+
+CBS News 24/7
+NBC News NOW
+ABC News Live
+LiveNOW from FOX
+FOX Weather
+The Price Is Right
+Family Feud Classic
+Forensic Files
+Unsolved Mysteries
+MythBusters
+Top Gear
+Star Trek: The Next Generation
+The Bob Ross Channel
