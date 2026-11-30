@@ -1,0 +1,26 @@
+name: Update playlist and guide
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # every day, about 4am New York time
+  workflow_dispatch:        # adds a "Run workflow" button
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python build.py
+      - name: Save the new files
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add playlist.m3u epg.xml.gz
+          git diff --cached --quiet || git commit -m "Daily update"
+          git push
