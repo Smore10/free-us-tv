@@ -1,48 +1,32 @@
-# Favorites: these channels appear first in TiviMate, in a "★ Favorites" group,
-# numbered 1, 2, 3... in the order listed here.
+# Favorites: these channels appear first in TiviMate, in a "★ Favorites" group.
 #
-# One channel name per line, spelled as it appears in TiviMate (capital letters don't matter).
-# Lines starting with # are ignored. Changes show up after the next daily update.
+# How to edit:
+#   - One channel name per line, spelled as it appears in TiviMate (capital letters don't matter).
+#   - A section line like "[20] Drama" makes the channels below it start at number 20,
+#     so each category starts on a round number. Each section has room for 10 channels.
+#   - Lines starting with # are ignored. Changes show up after the next daily update.
+#   - Keep every number under 100 (100 and up are used by the rest of the channels).
 
-# News
+[1] News and weather
 CBS News 24/7
 NBC News NOW
 ABC News Live
 LiveNOW from FOX
 FOX Weather
 
-# Local news (Boston / New York)
+[10] Local news (Boston / New York)
 CBS News Boston
 CBS News New York
 News 12 New York
 
-# Movies, music and entertainment
-Pluto TV Trending Now
-Vevo '90s
-MTV Pluto TV
-
-# Reality and competition
-Bar Rescue
-COPS
-Pawn Stars
-Pawn Stars Plus by History
-Hell's Kitchen
-Ink Master
-Survivor
-
-# Game shows and comedy
-The Price Is Right
-Family Feud Classic
-Whose Line Is It Anyway
-Ridiculousness
-Portlandia
-
-# Drama
+[20] Drama
 CSI
+CSI: Miami
+CSI: NY
 Law & Order
 Star Trek: The Next Generation
 
-# True crime
+[30] True crime
 Dateline 24/7
 48 Hours
 Forensic Files
@@ -52,7 +36,26 @@ Cold Case Files by A&E
 Court TV
 Oxygen True Crime Archives
 
-# History and science
+[40] Reality and competition
+Bar Rescue
+COPS
+Pawn Stars
+Pawn Stars Plus by History
+Hell's Kitchen
+Ink Master
+Survivor
+
+[50] Comedy, game shows and entertainment
+Whose Line Is It Anyway
+Ridiculousness
+Portlandia
+The Price Is Right
+Family Feud Classic
+Pluto TV Trending Now
+MTV Pluto TV
+Vevo '90s
+
+[60] History and science
 MythBusters
 Modern Marvels by HISTORY
 Ancient Aliens
@@ -60,22 +63,20 @@ Smithsonian Channel Selects
 Curiosity NOW
 Pluto TV History
 
-# Animals and nature
+[70] Animals and nature
 BBC Earth
 PBS Nature
 Love Nature
 The Jack Hanna Channel
 Dog Whisperer with Cesar Millan
 
-# Home, food and cars
+[80] Home, food, cars and relaxing
 Emeril Lagasse Channel
 The Bob Ross Channel
 Top Gear
+Crackling Fireplace
 
-# Kids
+[90] Kids
 90's Kids
 Nickelodeon Pluto TV
 Pokémon
-
-# Season's greetings
-Crackling Fireplace

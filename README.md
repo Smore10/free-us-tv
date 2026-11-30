@@ -6,7 +6,7 @@ It combines **Pluto TV**, **Samsung TV Plus**, **Plex** and **Roku Channel** (ab
 
 ## Favorites and channel numbers
 
-- **Favorites:** channels listed in [`favorites.txt`](favorites.txt) appear first, in a **★ Favorites** group, as channels 1, 2, 3 and so on. To change the list, open the file on GitHub, click the pencil icon, edit it, and click **Commit changes**. Names must match how they appear in TiviMate.
+- **Favorites:** channels listed in [`favorites.txt`](favorites.txt) appear first, in a **★ Favorites** group. They're arranged like a cable lineup, with each category starting on a round number: News 1, Local news 10, Drama 20, True crime 30, Reality 40, Comedy and entertainment 50, History and science 60, Animals and nature 70, Home and food 80, Kids 90. To change the list, open the file on GitHub, click the pencil icon, edit it, and click **Commit changes**. Names must match how they appear in TiviMate.
 - **Fixed channel numbers:** every channel keeps the same number from day to day. Each category has its own range of numbers (for example, News + Opinion starts at 6100), and new channels get the next free number in their category. The numbers are stored in `channel_numbers.json`; don't delete it, or every channel will be renumbered.
 
 ## Keeping TiviMate up to date

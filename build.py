@@ -263,11 +263,26 @@ def assign_numbers(keep, numbers):
 
 
 def load_favorites():
+    """Read favorites.txt. Returns [(channel number, channel name), ...].
+
+    A section line like "[20] Drama" makes the channels below it start at number 20.
+    """
     if not os.path.exists(FAVORITES_FILE):
         return []
+    out, number = [], 1
     with open(FAVORITES_FILE, encoding="utf-8") as f:
-        return [l.strip() for l in f if l.strip() and not l.lstrip().startswith("#")]
-
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            section = re.match(r"\[(\d+)\]", line)
+            if section:
+                # never go backwards, so two channels can't end up with the same number
+                number = max(number, int(section.group(1)))
+                continue
+            out.append((number, line))
+            number += 1
+    return out
 
 def main():
     seen, keep, stats = set(), [], collections.Counter()
@@ -328,14 +343,14 @@ def main():
     # Favorites: copies of chosen channels in their own group at the top, numbered 1, 2, 3...
     by_key = {norm(name(line)): (line, rest) for line, rest in keep}
     favorites, missing = [], []
-    for fav in load_favorites():
+    for number, fav in load_favorites():
         hit = by_key.get(norm(fav))
         if hit is None:
             missing.append(fav)
             continue
         line, rest = hit
         line = set_attr(line, "group-title", FAVORITES_GROUP)
-        line = set_attr(line, "tvg-chno", len(favorites) + 1)
+        line = set_attr(line, "tvg-chno", number)
         favorites.append((line, rest))
 
     with open("playlist.m3u", "w", encoding="utf-8") as f:
@@ -394,6 +409,15 @@ def main():
                 stats["plex channels filled from Plex directly"] += 1
                 lists[cid] += extra
 
+    # Clean up: put each channel's shows in time order and drop any that overlap the one before
+    for cid, ps in lists.items():
+        clean, end = [], None
+        for p in sorted(ps, key=lambda p: when(p.get("start"))):
+            if end is None or when(p.get("start")) >= end:
+                clean.append(p)
+                end = when(p.get("stop"))
+        lists[cid] = clean
+
     programmes = [p for ps in lists.values() for p in ps]
     showing = sum(1 for ps in lists.values() if on_now(ps))
     root = ET.Element("tv", {"generator-info-name": "free-us-tv"})
@@ -408,6 +432,8 @@ def main():
     print(dict(stats))
     if missing:
         print("Favorites not found (check the spelling in favorites.txt):", missing)
+    if favorites and int(attr(favorites[-1][0], "tvg-chno")) >= FIRST_BLOCK:
+        print(f"Warning: favorites go past {FIRST_BLOCK - 1} and will share numbers with other channels")
 
 if __name__ == "__main__":
     main()
